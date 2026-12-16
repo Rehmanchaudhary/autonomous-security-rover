@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Autonomous Security Rover — Dashboard</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 0; background: #0f172a; color: #e2e8f0; }
+  header { padding: 16px 20px; display: flex; justify-content: space-between; align-items: center; }
+  h1 { font-size: 20px; margin: 0; }
+  main { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; padding: 0 20px 20px; }
+  @media (max-width: 800px) { main { grid-template-columns: 1fr; } }
+  .card { background: #1e293b; border-radius: 12px; padding: 16px; }
+  img.feed { width: 100%; border-radius: 8px; background: #000; aspect-ratio: 4/3; object-fit: contain; }
+  .row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #334155; }
+  .row:last-child { border-bottom: none; }
+  .label { color: #94a3b8; }
+  input { width: 100%; box-sizing: border-box; padding: 8px; margin: 6px 0; border-radius: 6px;
+          border: 1px solid #475569; background: #0f172a; color: #e2e8f0; }
+  button { padding: 8px 14px; border: 0; border-radius: 6px; background: #2563eb; color: #fff; cursor: pointer; }
+  #alert { display: none; margin: 0 20px 16px; padding: 14px; border-radius: 12px;
+           background: #7f1d1d; color: #fecaca; font-weight: 700; text-align: center;
+           animation: pulse 1s infinite alternate; }
+  @keyframes pulse { from { opacity: .65; } to { opacity: 1; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Autonomous Security Rover</h1>
+  <span id="conn" class="label">not connected</span>
+</header>
+
+<div id="alert">HUMAN DETECTED</div>
+
+<main>
+  <section class="card">
+    <img id="feed" class="feed" alt="ESP32-CAM live feed">
+    <input id="camUrl" placeholder="Camera stream URL, e.g. http://192.168.1.50:81/stream">
+    <input id="firebaseUrl" placeholder="Firebase RTDB URL, e.g. https://your-project-default-rtdb.firebaseio.com">
+    <button id="connect">Connect</button>
+    <button id="flash">Toggle flash</button>
+  </section>
+
+  <section class="card">
+    <div class="row"><span class="label">Rover state</span><strong id="state">—</strong></div>
+    <div class="row"><span class="label">Obstacle distance</span><strong id="distance">—</strong></div>
+    <div class="row"><span class="label">Human alert</span><strong id="human">—</strong></div>
+    <div class="row"><span class="label">Last alert</span><strong id="alertAt">—</strong></div>
+  </section>
+</main>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  let firebaseUrl = "";
+  let flashOn = false;
+
+  $("connect").addEventListener("click", () => {
+    const cam = $("camUrl").value.trim();
+    firebaseUrl = $("firebaseUrl").value.trim().replace(/\/$/, "");
+    if (cam) $("feed").src = cam;
+    $("conn").textContent = "connected";
+    poll();
+  });
+
+  $("flash").addEventListener("click", () => {
+    const cam = $("camUrl").value.trim();
+    if (!cam) return;
+    const base = cam.replace(/:81\/stream$/, "");
+    flashOn = !flashOn;
+    fetch(`${base}/flash?on=${flashOn ? 1 : 0}`).catch(() => {});
+  });
+
+  async function poll() {
+    if (firebaseUrl) {
+      try {
+        const res = await fetch(`${firebaseUrl}/rover.json`);
+        const data = await res.json();
+        if (data) {
+          $("state").textContent = data.state ?? "—";
+          $("distance").textContent =
+            data.distance_cm != null ? `${Number(data.distance_cm).toFixed(1)} cm` : "—";
+          $("human").textContent = data.human_alert ? "YES" : "no";
+          $("alertAt").textContent = data.alert_at ?? "—";
+          $("alert").style.display = data.human_alert ? "block" : "none";
+        }
+      } catch (err) {
+        $("conn").textContent = "Firebase unreachable";
+      }
+    }
+    setTimeout(poll, 2000);
+  }
+</script>
+</body>
+</html>
