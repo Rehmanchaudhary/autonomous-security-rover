@@ -1,0 +1,19 @@
+Autonomous Security Rover - pin connections
+============================================
+
+ESP32-S3 controller
+-------------------
+L298N ENA / IN1 / IN2   GPIO 4 / 5 / 6    left motors (PWM + direction)
+L298N IN3 / IN4 / ENB   GPIO 7 / 8 / 9    right motors (direction + PWM)
+SG90 servo signal       GPIO 10           sweeps the ultrasonic sensor
+HC-SR04 TRIG            GPIO 11
+HC-SR04 ECHO            GPIO 12           via 1k + 2k divider (5V -> 3.3V)
+Status LED              GPIO 13           via 220-330 ohm resistor
+Alert LED               GPIO 14           via 220-330 ohm resistor
+
+Power
+-----
+3S 18650 pack -> switch -> L298N motor supply + buck converter input
+L298N 5V output -> ESP32-S3 + HC-SR04
+Buck converter 5.0V -> ESP32-CAM + SG90 servo
+All grounds tied together; keep the two 5V rails separate.

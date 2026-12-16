@@ -1,6 +1,5 @@
 __pycache__/
 *.pyc
 venv/
-snapshots/
-detections_log.csv
+snapshots/*.jpg
 yolo11n.pt
