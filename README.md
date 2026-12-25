@@ -8,8 +8,8 @@ A 4WD robotic rover that patrols on its own, avoids obstacles, streams live vide
 
 - **Drives itself.** An ESP32-S3 runs the patrol logic. When something blocks the path, the rover stops, looks left, centre and right with a servo-mounted ultrasonic sensor, and turns toward the clearest direction.
 - **Streams live video.** A separate ESP32-CAM board serves an MJPEG feed over Wi-Fi, so the camera work never slows down motor control.
-- **Detects people.** A laptop reads the stream and runs YOLO11n object detection, highlighting humans and recording timestamped snapshots and a detection log.
-- **Reports status.** Rover state, obstacle distance and human-detection alerts sync through Firebase Realtime Database to a browser dashboard.
+- **Detects people.** YOLO11n runs on a laptop, not on the ESP32. The laptop reads the stream, highlights humans, and records timestamped snapshots and a detection log.
+- **Reports status.** A browser dashboard is included for rover state, obstacle distance and human-detection alerts. Firebase Realtime Database integration is prepared in the code but not yet connected or verified end to end.
 
 ## System overview
 
@@ -47,9 +47,9 @@ The firmware is organised as a non-blocking state machine, so sensing, motor con
 1. **Patrolling** — drives forward while continuously checking the distance ahead.
 2. **Scanning** — an obstacle within about 30 cm stops the rover; the servo sweeps the sensor to three angles.
 3. **Avoiding** — turns toward the direction with the most clear space, or waits and rescans if every direction is blocked.
-4. **Human detected** — a confirmed detection from the vision pipeline raises an alert on the dashboard and the rover's LED, with an option to halt the motors.
+4. **Human detected** — a confirmed detection from the laptop vision pipeline raises an alert on the rover's LED, with an option to halt the motors; dashboard alerting depends on the pending Firebase connection.
 
-Network sync runs on a separate core from motor control, keeping driving responsive even while Firebase requests are in flight.
+Network handling is kept separate from motor control so driving stays responsive. Firebase sync is pending connection and end-to-end verification.
 
 ## Vision pipeline
 
@@ -60,7 +60,7 @@ Network sync runs on a separate core from motor control, keeping driving respons
 
 ## Dashboard
 
-A standalone HTML page connects to the camera stream and Firebase to show the live feed, rover state, current obstacle distance and human-detection alerts in the browser — no build step or server needed.
+A standalone HTML page is included to show the live feed, rover state, current obstacle distance and human-detection alerts in the browser. Firebase integration is prepared but not yet connected, so dashboard state sync is pending verification.
 
 ## Repository layout
 
@@ -110,5 +110,5 @@ images/               Rover photos
 - Sensor-driven autonomous navigation with servo scanning
 - Wi-Fi video streaming from a microcontroller camera
 - Real-time computer vision with YOLO11n
-- Cloud state sync with Firebase Realtime Database
+- Firebase-ready dashboard design (integration pending connection and verification)
 - Power distribution across motor, logic and camera rails from one battery pack
